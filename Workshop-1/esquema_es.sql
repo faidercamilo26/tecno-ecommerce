@@ -188,7 +188,7 @@ CREATE TABLE inventario (
 
 -- Tabla movimientos de inventario: Rastro de auditoría para cambios de stock
 CREATE TABLE movimientos_inventario (
-    id_movimiento UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id_movimiento UUID DEFAULT uuid_generate_v4(),
     id_inventario UUID NOT NULL REFERENCES inventario(id_inventario),
     tipo_movimiento VARCHAR(50) NOT NULL CHECK (tipo_movimiento IN ('entrada', 'salida', 'transferencia', 'ajuste', 'dano', 'devolucion')),
     cantidad INTEGER NOT NULL,
@@ -196,7 +196,8 @@ CREATE TABLE movimientos_inventario (
     tipo_referencia VARCHAR(50), -- 'pedido', 'transferencia', 'ajuste'
     notas TEXT,
     realizado_por UUID REFERENCES usuarios(id_usuario),
-    fecha_creacion TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    fecha_creacion TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+	PRIMARY KEY (id_movimiento, fecha_creacion)
 ) PARTITION BY RANGE (fecha_creacion);
 
 -- Crear particiones para movimientos de inventario (particiones mensuales)
@@ -215,8 +216,8 @@ CREATE TABLE movimientos_inventario_2025_t4 PARTITION OF movimientos_inventario
 
 -- Tabla pedidos: Entidad principal de pedido (particionada por fecha para rendimiento)
 CREATE TABLE pedidos (
-    id_pedido UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    numero_pedido VARCHAR(50) UNIQUE NOT NULL,
+    id_pedido UUID DEFAULT uuid_generate_v4(),
+    numero_pedido VARCHAR(50) NOT NULL,
     id_usuario UUID NOT NULL REFERENCES usuarios(id_usuario),
     estado_pedido VARCHAR(50) NOT NULL DEFAULT 'pendiente' 
         CHECK (estado_pedido IN ('pendiente', 'confirmado', 'procesando', 'enviado', 'entregado', 'cancelado', 'devuelto')),
@@ -239,34 +240,10 @@ CREATE TABLE pedidos (
     fecha_actualizacion TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     fecha_confirmacion TIMESTAMP WITH TIME ZONE,
     fecha_envio TIMESTAMP WITH TIME ZONE,
-    fecha_entrega TIMESTAMP WITH TIME ZONE
-) PARTITION BY RANGE (fecha_creacion);
-
--- Crear particiones para pedidos (particiones mensuales para alto volumen)
-CREATE TABLE pedidos_2025_01 PARTITION OF pedidos
-    FOR VALUES FROM ('2025-01-01') TO ('2025-10-01');
-CREATE TABLE pedidos_2025_02 PARTITION OF pedidos
-    FOR VALUES FROM ('2025-02-01') TO ('2025-11-01');
-CREATE TABLE pedidos_2025_03 PARTITION OF pedidos
-    FOR VALUES FROM ('2025-03-01') TO ('2025-12-01');
-CREATE TABLE pedidos_2025_04 PARTITION OF pedidos
-    FOR VALUES FROM ('2025-04-01') TO ('2026-01-01');
-CREATE TABLE pedidos_2025_05 PARTITION OF pedidos
-    FOR VALUES FROM ('2025-05-01') TO ('2026-02-01');
-CREATE TABLE pedidos_2025_06 PARTITION OF pedidos
-    FOR VALUES FROM ('2025-06-01') TO ('2026-03-01');
-CREATE TABLE pedidos_2025_07 PARTITION OF pedidos
-    FOR VALUES FROM ('2025-07-01') TO ('2026-04-01');
-CREATE TABLE pedidos_2025_08 PARTITION OF pedidos
-    FOR VALUES FROM ('2025-08-01') TO ('2026-05-01');
-CREATE TABLE pedidos_2025_09 PARTITION OF pedidos
-    FOR VALUES FROM ('2025-09-01') TO ('2026-06-01');
-CREATE TABLE pedidos_2025_10 PARTITION OF pedidos
-    FOR VALUES FROM ('2025-10-01') TO ('2026-07-01');
-CREATE TABLE pedidos_2025_11 PARTITION OF pedidos
-    FOR VALUES FROM ('2025-11-01') TO ('2026-08-01');
-CREATE TABLE pedidos_2025_12 PARTITION OF pedidos
-    FOR VALUES FROM ('2025-12-01') TO ('2026-09-01');
+    fecha_entrega TIMESTAMP WITH TIME ZONE,
+	PRIMARY KEY (id_pedido,fecha_creacion ),
+	UNIQUE (id_pedido)
+);
 
 -- Tabla elementos de pedido: Productos en cada pedido
 CREATE TABLE elementos_pedido (
@@ -467,7 +444,7 @@ CREATE TABLE recomendaciones_producto (
 
 -- Tabla interacciones usuario: Datos de clickstream y comportamiento para recomendaciones
 CREATE TABLE interacciones_usuario (
-    id_interaccion UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id_interaccion UUID DEFAULT uuid_generate_v4(),
     id_usuario UUID REFERENCES usuarios(id_usuario),
     id_sesion VARCHAR(255),
     tipo_interaccion VARCHAR(50) NOT NULL 
@@ -479,7 +456,8 @@ CREATE TABLE interacciones_usuario (
     agente_usuario TEXT,
     direccion_ip INET,
     metadatos JSONB,
-    fecha_creacion TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    fecha_creacion TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+	PRIMARY KEY(id_interaccion, fecha_creacion)
 ) PARTITION BY RANGE (fecha_creacion);
 
 -- Crear particiones para interacciones de usuario (particiones semanales para alto volumen)
